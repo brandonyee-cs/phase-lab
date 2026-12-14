@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phase Lab · Brandon Yee</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..600&display=swap">
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --panel: #111110;
+      --ink: #f4f3ef;
+      --muted: #8a8a85;
+      --rule: #242422;
+      --accent: #e6cf9a;
+      --cool: #8ab4f8;
+      --serif: 'Source Serif 4', Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'SFMono-Regular', Consolas, 'Courier New', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink); font-family: var(--sans);
+      min-height: 100vh; -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 28px 28px 48px; }
+    header {
+      display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 16px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--rule); margin-bottom: 24px;
+    }
+    .title-group h1 { font-family: var(--serif); font-size: 26px; font-weight: 500; letter-spacing: -0.01em; }
+    .title-group p { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--muted); }
+    .nav-links a { text-decoration: none; transition: color 150ms; }
+    .nav-links a:hover { color: var(--accent); }
+
+    .modes { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+    .mode-btn {
+      background: transparent; border: 1px solid var(--rule); border-radius: 5px;
+      color: var(--muted); padding: 8px 14px; font: 13.5px var(--sans); cursor: pointer;
+      transition: border-color 150ms, color 150ms, background 150ms;
+    }
+    .mode-btn:hover { border-color: rgba(230,207,154,0.5); color: var(--ink); }
+    .mode-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(230,207,154,0.06); }
+
+    .grid {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+      gap: 24px; align-items: start;
+    }
+    .stage-box {
+      background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px;
+    }
+    #sim {
+      display: block; width: 100%; aspect-ratio: 1 / 1; background: #070707;
+      border: 1px solid #1b1b19; border-radius: 4px; cursor: crosshair; image-rendering: pixelated;
+    }
+    .stage-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-top: 10px; font: 12px var(--mono); color: var(--muted);
+    }
+
+    .side { display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 16px 18px;
+    }
+    .card h2 {
+      font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin-bottom: 12px;
+    }
+    .ctrl { margin-bottom: 14px; }
+    .ctrl:last-child { margin-bottom: 0; }
+    .ctrl-top {
+      display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;
+    }
+    .ctrl-top .val { font-family: var(--mono); color: var(--accent); }
+    input[type="range"] {
+      width: 100%; accent-color: var(--accent); cursor: pointer;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .btn {
+      background: transparent; border: 1px solid var(--rule); border-radius: 4px;
+      color: var(--ink); padding: 6px 12px; font: 12.5px var(--sans); cursor: pointer;
+      transition: border-color 150ms, color 150ms;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.on { border-color: var(--accent); color: var(--accent); background: rgba(230,207,154,0.08); }
+
+    .metrics {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;
+    }
+    .metric {
+      border: 1px solid var(--rule); border-radius: 4px; padding: 8px 10px; background: #0c0c0b;
+    }
+    .metric .k { font-size: 11px; color: var(--muted); }
+    .metric .v { font: 17px var(--mono); color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    #spark {
+      display: block; width: 100%; height: 120px; background: #080807;
+      border: 1px solid #1c1c1a; border-radius: 4px;
+    }
+    .note { font-family: var(--serif); font-size: 14.5px; line-height: 1.55; color: #cfcfc9; }
+    .note strong { color: var(--accent); font-weight: 500; }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title-group">
+        <h1>Phase Lab</h1>
+        <p>real-time 2d phase transitions, topological vortices, and synchronization bifurcations</p>
+      </div>
+      <nav class="nav-links">
+        <a href="/portfolio/">← portfolio</a>
+        <a href="https://github.com/brandonyee-cs/phase-lab" target="_blank" rel="noopener">github ↗</a>
+      </nav>
+    </header>
+
+    <div class="modes" role="tablist">
+      <button class="mode-btn active" data-mode="xy">2D XY Model (BKT Vortices)</button>
+      <button class="mode-btn" data-mode="ising">2D Ising (Metropolis vs Wolff)</button>
+      <button class="mode-btn" data-mode="kuramoto">Kuramoto Oscillators (Bifurcation)</button>
+    </div>
+
+    <div class="grid">
+      <div class="stage-box">
+        <canvas id="sim" width="512" height="512"></canvas>
+        <div class="stage-foot">
+          <span id="hint">drag on lattice to inject local heat (T = 4.0)</span>
+          <span id="fps">60 fps</span>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="card">
+          <h2>control parameters</h2>
+          <div class="ctrl">
+            <div class="ctrl-top">
+              <span id="p1-label">temperature T</span>
+              <span class="val" id="p1-val">0.89</span>
+            </div>
+            <input type="range" id="p1" min="0.05" max="2.5" step="0.01" value="0.89">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top">
+              <span id="p2-label">sweeps / frame</span>
+              <span class="val" id="p2-val">4</span>
+            </div>
+            <input type="range" id="p2" min="1" max="16" step="1" value="4">
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="btn-crit">snap to critical</button>
+            <button class="btn" id="btn-extra">show vortices</button>
+            <button class="btn" id="btn-reset">reseed</button>
+            <button class="btn" id="btn-pause">pause</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>live observables</h2>
+          <div class="metrics">
+            <div class="metric"><div class="k" id="m1-k">order parameter |m|</div><div class="v" id="m1-v">0.000</div></div>
+            <div class="metric"><div class="k" id="m2-k">energy / site</div><div class="v" id="m2-v">0.000</div></div>
+            <div class="metric"><div class="k" id="m3-k">vortex pairs</div><div class="v" id="m3-v">0</div></div>
+            <div class="metric"><div class="k" id="m4-k">critical point</div><div class="v" id="m4-v">0.893</div></div>
+          </div>
+          <canvas id="spark" width="380" height="120"></canvas>
+        </div>
+
+        <div class="card">
+          <h2>what to watch</h2>
+          <p class="note" id="desc"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    const sim = document.getElementById('sim');
+    const ctx = sim.getContext('2d');
+    const spark = document.getElementById('spark');
+    const sctx = spark.getContext('2d');
+
+    const p1 = document.getElementById('p1'), p2 = document.getElementById('p2');
+    const p1Label = document.getElementById('p1-label'), p1Val = document.getElementById('p1-val');
+    const p2Label = document.getElementById('p2-label'), p2Val = document.getElementById('p2-val');
+    const btnCrit = document.getElementById('btn-crit'), btnExtra = document.getElementById('btn-extra');
+    const btnReset = document.getElementById('btn-reset'), btnPause = document.getElementById('btn-pause');
+    const m1k = document.getElementById('m1-k'), m1v = document.getElementById('m1-v');
+    const m2k = document.getElementById('m2-k'), m2v = document.getElementById('m2-v');
+    const m3k = document.getElementById('m3-k'), m3v = document.getElementById('m3-v');
+    const m4k = document.getElementById('m4-k'), m4v = document.getElementById('m4-v');
+    const hint = document.getElementById('hint'), desc = document.getElementById('desc'), fpsEl = document.getElementById('fps');
+
+    let mode = 'xy', paused = false, extraOn = true;
+    const hist1 = [], hist2 = [];
+    const MAX_HIST = 160;
+    const pointer = { down: false, x: 0, y: 0 };
+
+    // ---- 2D XY state (N x N continuous angles)
+    const XY_N = 96;
+    const xy = new Float32Array(XY_N * XY_N);
+    const xyImg = ctx.createImageData(XY_N, XY_N);
+    const xyOff = document.createElement('canvas');
+    xyOff.width = XY_N; xyOff.height = XY_N;
+    const xyOctx = xyOff.getContext('2d');
+
+    function initXY() {
+      for (let i = 0; i < xy.length; i++) xy[i] = Math.random() * Math.PI * 2;
+    }
+
+    function stepXY(T, sweeps) {
+      const N = XY_N, invT = 1 / Math.max(0.01, T);
+      for (let s = 0; s < sweeps; s++) {
+        for (let parity = 0; parity < 2; parity++) {
+          for (let y = 0; y < N; y++) {
+            const ym = ((y - 1 + N) % N) * N, yp = ((y + 1) % N) * N, y0 = y * N;
+            for (let x = (y + parity) & 1; x < N; x += 2) {
+              const idx = y0 + x;
+              const old = xy[idx];
+              const prop = (old + (Math.random() - 0.5) * 2.2 + Math.PI * 2) % (Math.PI * 2);
+              const l = xy[y0 + (x - 1 + N) % N], r = xy[y0 + (x + 1) % N];
+              const u = xy[ym + x], d = xy[yp + x];
+              const eOld = -(Math.cos(old - l) + Math.cos(old - r) + Math.cos(old - u) + Math.cos(old - d));
+              const eNew = -(Math.cos(prop - l) + Math.cos(prop - r) + Math.cos(prop - u) + Math.cos(prop - d));
+              const dE = eNew - eOld;
+              if (dE <= 0 || Math.random() < Math.exp(-dE * invT)) xy[idx] = prop;
+            }
+          }
+        }
+      }
+      if (pointer.down) {
+        const gx = Math.floor(pointer.x * N), gy = Math.floor(pointer.y * N), rad = 6;
+        for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+          if (dx * dx + dy * dy <= rad * rad) {
+            xy[((gy + dy + N) % N) * N + ((gx + dx + N) % N)] = Math.random() * Math.PI * 2;
+          }
+        }
+      }
+    }
+
+    function wrap(a) {
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      return a;
+    }
+
+    function drawXY() {
+      const N = XY_N, data = xyImg.data;
+      let mx = 0, my = 0, E = 0;
+      for (let y = 0; y < N; y++) {
+        const y0 = y * N, yp = ((y + 1) % N) * N;
+        for (let x = 0; x < N; x++) {
+          const a = xy[y0 + x];
+          mx += Math.cos(a); my += Math.sin(a);
+          E -= Math.cos(a - xy[y0 + (x + 1) % N]) + Math.cos(a - xy[yp + x]);
+          // cyclic palette anchored to dark charcoal / warm gold / cool slate
+          const c = Math.cos(a), s = Math.sin(a);
+          const p = (y0 + x) * 4;
+          data[p]     = Math.max(0, Math.min(255, Math.round(125 + 95 * c + 35 * s)));
+          data[p + 1] = Math.max(0, Math.min(255, Math.round(118 + 75 * c - 25 * s)));
+          data[p + 2] = Math.max(0, Math.min(255, Math.round(115 - 65 * c + 70 * s)));
+          data[p + 3] = 255;
+        }
+      }
+      xyOctx.putImageData(xyImg, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(xyOff, 0, 0, sim.width, sim.height);
+
+      let vortices = 0;
+      const cell = sim.width / N;
+      if (extraOn) {
+        ctx.lineWidth = 1.6;
+        for (let y = 0; y < N; y++) {
+          const y0 = y * N, yp = ((y + 1) % N) * N;
+          for (let x = 0; x < N; x++) {
+            const xp = (x + 1) % N;
+            const a00 = xy[y0 + x], a10 = xy[y0 + xp], a11 = xy[yp + xp], a01 = xy[yp + x];
+            const w = (wrap(a10 - a00) + wrap(a11 - a10) + wrap(a01 - a11) + wrap(a00 - a01)) / (2 * Math.PI);
+            if (Math.abs(w) > 0.6) {
+              vortices++;
+              ctx.strokeStyle = w > 0 ? '#e6cf9a' : '#8ab4f8';
+              ctx.beginPath();
+              ctx.arc((x + 0.5) * cell, (y + 0.5) * cell, cell * 0.72, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+        }
+      } else {
+        for (let y = 0; y < N; y++) {
+          const y0 = y * N, yp = ((y + 1) % N) * N;
+          for (let x = 0; x < N; x++) {
+            const xp = (x + 1) % N;
+            const w = (wrap(xy[y0 + xp] - xy[y0 + x]) + wrap(xy[yp + xp] - xy[y0 + xp]) + wrap(xy[yp + x] - xy[yp + xp]) + wrap(xy[y0 + x] - xy[yp + x])) / (2 * Math.PI);
+            if (Math.abs(w) > 0.6) vortices++;
+          }
+        }
+      }
+
+      const mag = Math.hypot(mx, my) / (N * N);
+      const eSite = E / (N * N);
+      m1v.textContent = mag.toFixed(3);
+      m2v.textContent = eSite.toFixed(3);
+      m3v.textContent = String(Math.round(vortices / 2));
+      pushHist(mag, Math.min(1, vortices / 180));
+    }
+
+    // ---- 2D Ising state (Metropolis or Wolff cluster)
+    const IS_N = 128;
+    const ising = new Int8Array(IS_N * IS_N);
+    const isImg = ctx.createImageData(IS_N, IS_N);
+    const isOff = document.createElement('canvas');
+    isOff.width = IS_N; isOff.height = IS_N;
+    const isOctx = isOff.getContext('2d');
+    const stack = new Int32Array(IS_N * IS_N);
+    const visited = new Uint8Array(IS_N * IS_N);
+    let mAvg = 0, m2Avg = 0, mCount = 0;
+
+    function initIsing() {
+      for (let i = 0; i < ising.length; i++) ising[i] = Math.random() < 0.5 ? 1 : -1;
+      mAvg = 0; m2Avg = 0; mCount = 0;
+    }
+
+    function stepIsing(T, sweeps) {
+      const N = IS_N, NN = N * N;
+      if (extraOn) {
+        // Wolff cluster algorithm (eliminates critical slowing down at Tc)
+        const pAdd = 1 - Math.exp(-2 / Math.max(0.05, T));
+        for (let c = 0; c < sweeps * 2; c++) {
+          visited.fill(0);
+          const seed = (Math.random() * NN) | 0;
+          const s0 = ising[seed];
+          let sp = 0;
+          stack[sp++] = seed; visited[seed] = 1;
+          while (sp > 0) {
+            const idx = stack[--sp];
+            ising[idx] = -s0;
+            const x = idx % N, y = (idx / N) | 0;
+            const nbs = [
+              y * N + (x + 1) % N,
+              y * N + (x - 1 + N) % N,
+              ((y + 1) % N) * N + x,
+              ((y - 1 + N) % N) * N + x
+            ];
+            for (let k = 0; k < 4; k++) {
+              const nb = nbs[k];
+              if (!visited[nb] && ising[nb] === s0 && Math.random() < pAdd) {
+                visited[nb] = 1; stack[sp++] = nb;
+              }
+            }
+          }
+        }
+      } else {
+        const exp4 = Math.exp(-4 / Math.max(0.05, T)), exp8 = Math.exp(-8 / Math.max(0.05, T));
+        for (let k = 0; k < NN * sweeps; k++) {
+          const idx = (Math.random() * NN) | 0, x = idx % N, y = (idx / N) | 0;
+          const s = ising[idx];
+          const nb = ising[y * N + (x + 1) % N] + ising[y * N + (x - 1 + N) % N] + ising[((y + 1) % N) * N + x] + ising[((y - 1 + N) % N) * N + x];
+          const dE = 2 * s * nb;
+          if (dE <= 0 || Math.random() < (dE === 4 ? exp4 : exp8)) ising[idx] = -s;
+        }
+      }
+      if (pointer.down) {
+        const gx = Math.floor(pointer.x * N), gy = Math.floor(pointer.y * N), rad = 8;
+        for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+          if (dx * dx + dy * dy <= rad * rad) ising[((gy + dy + N) % N) * N + ((gx + dx + N) % N)] = Math.random() < 0.5 ? 1 : -1;
+        }
+      }
+    }
+
+    function drawIsing(T) {
+      const N = IS_N, data = isImg.data;
+      let sum = 0, E = 0;
+      for (let y = 0; y < N; y++) {
+        const y0 = y * N, yp = ((y + 1) % N) * N;
+        for (let x = 0; x < N; x++) {
+          const s = ising[y0 + x];
+          sum += s;
+          E -= s * (ising[y0 + (x + 1) % N] + ising[yp + x]);
+          const p = (y0 + x) * 4;
+          if (s > 0) { data[p] = 230; data[p + 1] = 207; data[p + 2] = 154; }
+          else { data[p] = 16; data[p + 1] = 16; data[p + 2] = 15; }
+          data[p + 3] = 255;
+        }
+      }
+      isOctx.putImageData(isImg, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(isOff, 0, 0, sim.width, sim.height);
+
+      const m = Math.abs(sum) / (N * N);
+      mCount = Math.min(80, mCount + 1);
+      const a = 1 / mCount;
+      mAvg = mAvg * (1 - a) + m * a;
+      m2Avg = m2Avg * (1 - a) + m * m * a;
+      const chi = Math.max(0, (m2Avg - mAvg * mAvg) * N * N / Math.max(0.05, T));
+
+      m1v.textContent = m.toFixed(3);
+      m2v.textContent = (E / (N * N)).toFixed(3);
+      m3v.textContent = chi.toFixed(1);
+      pushHist(m, Math.min(1, chi / 120));
+    }
+
+    // ---- Kuramoto coupled oscillators (N = 256, RK4)
+    const KU_N = 256;
+    const kuTheta = new Float64Array(KU_N);
+    const kuOmega = new Float64Array(KU_N);
+    const kuR = new Float64Array(KU_N); // visual radius jitter
+    const GAMMA = 0.6; // Cauchy/Lorentzian half-width -> Kc = 2 * GAMMA = 1.20
+
+    function initKuramoto() {
+      for (let i = 0; i < KU_N; i++) {
+        kuTheta[i] = Math.random() * Math.PI * 2;
+        // truncated Lorentzian frequencies
+        const u = (i + 0.5) / KU_N;
+        kuOmega[i] = Math.max(-4.5, Math.min(4.5, GAMMA * Math.tan(Math.PI * (u - 0.5))));
+        kuR[i] = 0.72 + 0.24 * Math.random();
+      }
+    }
+
+    function stepKuramoto(K, substeps) {
+      const dt = 0.025;
+      for (let st = 0; st < substeps; st++) {
+        let sx = 0, sy = 0;
+        for (let i = 0; i < KU_N; i++) { sx += Math.cos(kuTheta[i]); sy += Math.sin(kuTheta[i]); }
+        const R = Math.hypot(sx, sy) / KU_N, psi = Math.atan2(sy, sx);
+        for (let i = 0; i < KU_N; i++) {
+          const th = kuTheta[i], w = kuOmega[i];
+          const k1 = w + K * R * Math.sin(psi - th);
+          const k2 = w + K * R * Math.sin(psi - (th + 0.5 * dt * k1));
+          const k3 = w + K * R * Math.sin(psi - (th + 0.5 * dt * k2));
+          const k4 = w + K * R * Math.sin(psi - (th + dt * k3));
+          kuTheta[i] = (th + (dt / 6) * (k1 + 2 * k2 + 2 * k3 + k4) + Math.PI * 20) % (Math.PI * 2);
+        }
+      }
+    }
+
+    function drawKuramoto(K) {
+      const W = sim.width, H = sim.height;
+      ctx.fillStyle = '#070707';
+      ctx.fillRect(0, 0, W, H);
+
+      const cx = W * 0.5, cy = H * 0.44, rad = W * 0.34;
+      // unit circle guide
+      ctx.strokeStyle = '#242422'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+
+      let sx = 0, sy = 0;
+      for (let i = 0; i < KU_N; i++) {
+        const th = kuTheta[i], c = Math.cos(th), s = Math.sin(th);
+        sx += c; sy += s;
+        const r = rad * (extraOn ? kuR[i] : 1.0);
+        const px = cx + c * r, py = cy + s * r;
+        const locked = Math.abs(kuOmega[i]) < K * Math.hypot(sx, sy) / KU_N + 0.15;
+        ctx.fillStyle = locked ? '#e6cf9a' : 'rgba(138, 180, 248, 0.72)';
+        ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      const R = Math.hypot(sx, sy) / KU_N, psi = Math.atan2(sy, sx);
+      // centroid order-parameter vector
+      ctx.strokeStyle = '#e6cf9a'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(psi) * rad * R, cy + Math.sin(psi) * rad * R); ctx.stroke();
+      ctx.fillStyle = '#e6cf9a';
+      ctx.beginPath(); ctx.arc(cx + Math.cos(psi) * rad * R, cy + Math.sin(psi) * rad * R, 5, 0, Math.PI * 2); ctx.fill();
+
+      // analytical bifurcation diagram along bottom
+      const bx = 36, by = H - 22, bw = W - 72, bh = 68;
+      ctx.strokeStyle = '#262624'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + bw, by); ctx.moveTo(bx, by); ctx.lineTo(bx, by - bh); ctx.stroke();
+      const Kc = 2 * GAMMA, Kmax = 4.0;
+      ctx.strokeStyle = 'rgba(230,207,154,0.45)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const kk = (i / 100) * Kmax;
+        const rAna = kk > Kc ? Math.sqrt(1 - Kc / kk) : 0;
+        const x = bx + (kk / Kmax) * bw, y = by - rAna * bh;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      // live operating point on bifurcation curve
+      const lx = bx + (Math.min(K, Kmax) / Kmax) * bw, ly = by - R * bh;
+      ctx.fillStyle = '#e6cf9a';
+      ctx.beginPath(); ctx.arc(lx, ly, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a8a85'; ctx.font = '11px monospace';
+      ctx.fillText('R(K) bifurcation  (Kc = 1.20)', bx + 6, by - bh + 12);
+
+      const rTheory = K > Kc ? Math.sqrt(1 - Kc / K) : 0;
+      m1v.textContent = R.toFixed(3);
+      m2v.textContent = rTheory.toFixed(3);
+      m3v.textContent = (psi * 180 / Math.PI).toFixed(0) + '°';
+      pushHist(R, rTheory);
+    }
+
+    function pushHist(a, b) {
+      hist1.push(a); hist2.push(b);
+      if (hist1.length > MAX_HIST) { hist1.shift(); hist2.shift(); }
+      const W = spark.width, H = spark.height;
+      sctx.fillStyle = '#080807'; sctx.fillRect(0, 0, W, H);
+      sctx.strokeStyle = '#1e1e1c'; sctx.lineWidth = 1;
+      for (let g = 1; g < 4; g++) {
+        const y = (H / 4) * g; sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(W, y); sctx.stroke();
+      }
+      function plot(arr, col) {
+        if (arr.length < 2) return;
+        sctx.strokeStyle = col; sctx.lineWidth = 1.6; sctx.beginPath();
+        for (let i = 0; i < arr.length; i++) {
+          const x = (i / (MAX_HIST - 1)) * W;
+          const y = H - 8 - Math.max(0, Math.min(1, arr[i])) * (H - 16);
+          if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+        }
+        sctx.stroke();
+      }
+      plot(hist2, 'rgba(138,180,248,0.65)');
+      plot(hist1, '#e6cf9a');
+    }
+
+    const CONFIG = {
+      xy: {
+        p1: ['temperature T', 0.05, 2.2, 0.01, 0.89],
+        p2: ['sweeps / frame', 1, 12, 1, 4],
+        crit: 0.893,
+        extra: 'vortices overlay',
+        m: ['order |m|', 'energy / site', 'vortex pairs', 'T_BKT'],
+        m4: '0.893',
+        hint: 'drag on lattice to inject heat & spawn vortex pairs',
+        desc: 'Unlike the 2D Ising model, continuous XY spins have no long-range order at finite temperature (Mermin-Wagner). Instead, they undergo a <strong>Berezinskii-Kosterlitz-Thouless transition</strong> at T ≈ 0.893: below it, +1 (gold) and −1 (blue) topological vortices bind into neutral pairs; above it, they unbind and proliferate.'
+      },
+      ising: {
+        p1: ['temperature T', 1.2, 3.6, 0.01, 2.27],
+        p2: ['steps / frame', 1, 10, 1, 3],
+        crit: 2.269,
+        extra: 'wolff clusters',
+        m: ['magnetization |M|', 'energy / site', 'susceptibility χ', 'T_c (Onsager)'],
+        m4: '2.269',
+        hint: 'drag on lattice to locally disorder spins',
+        desc: 'At the Onsager critical point <strong>T_c = 2/ln(1+√2) ≈ 2.269</strong>, spin domains become fractal across all length scales. Toggle <strong>Wolff clusters</strong> off to see single-spin Metropolis freeze from critical slowing down, then toggle it back on to watch cluster flips equilibrate instantly.'
+      },
+      kuramoto: {
+        p1: ['coupling K', 0.0, 4.0, 0.02, 1.45],
+        p2: ['substeps / frame', 1, 8, 1, 2],
+        crit: 1.20,
+        extra: 'radial spread',
+        m: ['live order R(t)', 'theory √(1−Kc/K)', 'mean phase ψ', 'K_c'],
+        m4: '1.200',
+        hint: 'drag coupling K across Kc = 1.20 to cross the synchronization bifurcation',
+        desc: '256 phase oscillators with Lorentzian natural frequencies coupled globally. Below <strong>K_c = 1.20</strong> the phases stay incoherent (R ≈ 0). Crossing K_c triggers a continuous bifurcation where a macroscopic frequency-locked cluster snaps together along the analytical curve at the bottom.'
+      }
+    };
+
+    function setMode(m) {
+      mode = m;
+      hist1.length = 0; hist2.length = 0;
+      const c = CONFIG[m];
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+      p1Label.textContent = c.p1[0]; p1.min = c.p1[1]; p1.max = c.p1[2]; p1.step = c.p1[3]; p1.value = c.p1[4];
+      p1Val.textContent = Number(p1.value).toFixed(2);
+      p2Label.textContent = c.p2[0]; p2.min = c.p2[1]; p2.max = c.p2[2]; p2.step = c.p2[3]; p2.value = c.p2[4];
+      p2Val.textContent = p2.value;
+      btnExtra.textContent = c.extra;
+      extraOn = true; btnExtra.classList.add('on');
+      m1k.textContent = c.m[0]; m2k.textContent = c.m[1]; m3k.textContent = c.m[2]; m4k.textContent = c.m[3];
+      m4v.textContent = c.m4;
+      hint.textContent = c.hint;
+      desc.innerHTML = c.desc;
+      if (m === 'xy') initXY(); else if (m === 'ising') initIsing(); else initKuramoto();
+    }
+
+    document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    p1.addEventListener('input', () => { p1Val.textContent = Number(p1.value).toFixed(2); mAvg = m2Avg = mCount = 0; });
+    p2.addEventListener('input', () => { p2Val.textContent = p2.value; });
+    btnCrit.addEventListener('click', () => { p1.value = CONFIG[mode].crit; p1Val.textContent = Number(p1.value).toFixed(2); mAvg = m2Avg = mCount = 0; });
+    btnExtra.addEventListener('click', () => { extraOn = !extraOn; btnExtra.classList.toggle('on', extraOn); });
+    btnReset.addEventListener('click', () => { hist1.length = 0; hist2.length = 0; if (mode === 'xy') initXY(); else if (mode === 'ising') initIsing(); else initKuramoto(); });
+    btnPause.addEventListener('click', () => { paused = !paused; btnPause.textContent = paused ? 'resume' : 'pause'; btnPause.classList.toggle('on', paused); });
+
+    function setPtr(e) {
+      const r = sim.getBoundingClientRect();
+      pointer.x = (e.clientX - r.left) / r.width;
+      pointer.y = (e.clientY - r.top) / r.height;
+    }
+    sim.addEventListener('pointerdown', e => { pointer.down = true; setPtr(e); });
+    window.addEventListener('pointerup', () => { pointer.down = false; });
+    sim.addEventListener('pointermove', e => { if (pointer.down) setPtr(e); });
+
+    let frames = 0, lastFps = performance.now();
+    function frame(now) {
+      const v1 = parseFloat(p1.value), v2 = parseInt(p2.value, 10);
+      if (!paused) {
+        if (mode === 'xy') stepXY(v1, v2);
+        else if (mode === 'ising') stepIsing(v1, v2);
+        else stepKuramoto(v1, v2);
+      }
+      if (mode === 'xy') drawXY();
+      else if (mode === 'ising') drawIsing(v1);
+      else drawKuramoto(v1);
+
+      frames++;
+      if (now - lastFps > 500) {
+        fpsEl.textContent = Math.round(frames * 1000 / (now - lastFps)) + ' fps';
+        frames = 0; lastFps = now;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    setMode('xy');
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
